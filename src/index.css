@@ -1,0 +1,94 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Cormorant Garamond", Georgia, serif;
+  --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+  --color-gold: #d4af37;
+  --color-gold-soft: #c9a45c;
+  --color-gold-pale: #e8d5a3;
+  --color-obsidian: #0a0a0c;
+  --color-obsidian-surface: #121216;
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    background-color: #0a0a0c;
+    color: #f5f2eb;
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    overscroll-behavior: none;
+    touch-action: manipulation;
+  }
+
+  button {
+    font-family: inherit;
+    cursor: pointer;
+  }
+}
+
+/* Custom hairline range/animation keyframes strictly for compositor properties */
+@keyframes vantaFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes vantaRevealLine {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes vantaShimmer {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(200%);
+  }
+}
+
+.vanta-fade-in {
+  animation: vantaFadeIn 0.65s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.vanta-reveal-line {
+  transform-origin: center;
+  animation: vantaRevealLine 0.9s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.vanta-shimmer {
+  animation: vantaShimmer 2.4s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+.touch-control {
+  touch-action: none;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vanta-fade-in,
+  .vanta-reveal-line,
+  .vanta-shimmer {
+    animation: none;
+  }
+}

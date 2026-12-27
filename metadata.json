@@ -1,0 +1,6 @@
+{
+  "name": "VANTA — Open Drive",
+  "description": "Juego 3D de conducción en mundo abierto por una costa inspirada en California con coches de lujo, física fluida y controles para PC y móvil.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
