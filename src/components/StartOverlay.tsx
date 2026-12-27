@@ -177,7 +177,7 @@ export const StartOverlay: React.FC<StartOverlayProps> = ({
 
         {/* Quiet control hint */}
         <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#9B9589]">
-          <span>WASD o flechas para conducir · C para cambiar cámara · Esc para pausar</span>
+          <span>WASD o flechas · Mando Xbox / PS5: stick izq. + gatillos · A / ✕ comenzar</span>
           <span className="hidden sm:inline">Compatible con controles táctiles en móvil</span>
         </div>
       </div>
