@@ -251,7 +251,7 @@ export const GameHud: React.FC<GameHudProps> = ({
               </div>
               <div className="text-[11px] text-[#E8D5A3]">
                 {telemetry.nearbyShop.actionLabel}
-                <span className="ml-1.5 font-mono text-[#D4AF37]">[E]</span>
+                <span className="ml-1.5 font-mono text-[#D4AF37]">[E · A / ✕]</span>
               </div>
             </div>
           </button>
@@ -289,7 +289,7 @@ export const GameHud: React.FC<GameHudProps> = ({
             </button>
             {!showTouchControls && (
               <div className="text-[11px] text-[#F5F2EB]/80 drop-shadow">
-                WASD / Flechas · C Cámara · M Mapa · E Tienda · Esc Pausa
+                WASD / Flechas · Mando: stick + gatillos · B / ○ cámara · X / □ mapa · Menú pausa
               </div>
             )}
           </div>
