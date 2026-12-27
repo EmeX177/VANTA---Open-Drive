@@ -191,7 +191,8 @@ function VantaApp() {
           engineRef.current?.pauseDriving();
           setActiveShop(shop);
         },
-        onError: (msg) => {
+                onGamepadStart: () => { if (!cancelled && phaseRef.current === 'start') { engineRef.current?.startDriving(); setPhase('playing'); } },
+onError: (msg) => {
           if (cancelled) return;
           window.clearTimeout(watchdog);
           setErrorMessage(msg);
