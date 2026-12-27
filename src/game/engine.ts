@@ -45,7 +45,8 @@ export interface VantaEngineCallbacks {
   onCameraChange: (mode: CameraMode) => void;
   onMapToggle: () => void;
   onShopInteract: (shop: ShopPOI) => void;
-  onError: (message: string) => void;
+    onGamepadStart: () => void;
+onError: (message: string) => void;
 }
 
 function detectSoftwareGl(): boolean {
@@ -116,7 +117,8 @@ export class VantaEngine {
   private fuel = 100;
   private refuelFlashTimer = 0;
 
-  private keys = new Set<string>();
+    private gamepadButtons = new Set<number>();
+private keys = new Set<string>();
   private touchInput: ControlInput = { throttle: 0, brake: 0, steer: 0 };
 
   constructor(container: HTMLElement, callbacks: VantaEngineCallbacks, initialCar: CarId = 'scarlet') {
@@ -145,7 +147,7 @@ export class VantaEngine {
       renderer.outputColorSpace = THREE.SRGBColorSpace;
       renderer.toneMapping = THREE.ACESFilmicToneMapping;
       renderer.toneMappingExposure = 1.18;
-      renderer.setPixelRatio(this.isSoftwareGl ? 1 : Math.min(window.devicePixelRatio || 1, 2));
+      const compactDevice = window.matchMedia?.('(pointer: coarse)').matches === true; renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, this.isSoftwareGl ? 1 : compactDevice ? 1.5 : 2));
       renderer.shadowMap.enabled = !this.isSoftwareGl;
       renderer.shadowMap.type = THREE.PCFSoftShadowMap;
       renderer.setSize(
@@ -193,8 +195,8 @@ export class VantaEngine {
       const sunLight = new THREE.DirectionalLight(0xffb6cc, 2.15);
       sunLight.position.copy(_sunDir).multiplyScalar(160);
       sunLight.castShadow = !this.isSoftwareGl;
-      sunLight.shadow.mapSize.width = 2048;
-      sunLight.shadow.mapSize.height = 2048;
+      const shadowResolution = compactDevice ? 1536 : 3072; sunLight.shadow.mapSize.width = shadowResolution;
+      sunLight.shadow.mapSize.height = shadowResolution;
       const d = 58;
       sunLight.shadow.camera.left = -d;
       sunLight.shadow.camera.right = d;
@@ -607,17 +609,43 @@ export class VantaEngine {
     this.camZoomOffset = THREE.MathUtils.clamp(this.camZoomOffset + e.deltaY * 0.004, -2.0, 5.2);
   };
 
-  private readCombinedInput(): ControlInput {
-    const kThrottle = this.keys.has('KeyW') || this.keys.has('ArrowUp') ? 1 : 0;
+    private getGamepadInput(): ControlInput {
+    const pad = navigator.getGamepads?.().find((candidate) => candidate?.connected);
+    if (!pad) return { throttle: 0, brake: 0, steer: 0 };
+    const axis = pad.axes[0] ?? 0;
+    const deadzone = 0.14;
+    const steer = Math.abs(axis) > deadzone ? Math.sign(axis) * ((Math.abs(axis) - deadzone) / (1 - deadzone)) : 0;
+    return { throttle: pad.buttons[7]?.value ?? 0, brake: pad.buttons[6]?.value ?? 0, steer };
+  }
+
+  private pollGamepadActions(): void {
+    const pad = navigator.getGamepads?.().find((candidate) => candidate?.connected);
+    const pressed = new Set<number>();
+    pad?.buttons.forEach((button, index) => { if (button.pressed) pressed.add(index); });
+    const tapped = (index: number) => pressed.has(index) && !this.gamepadButtons.has(index);
+    if (this.mode === 'showcase' && tapped(0)) this.callbacks.onGamepadStart();
+    if ((this.mode === 'driving' || this.mode === 'paused') && tapped(9)) this.callbacks.onPauseToggle();
+    if (this.mode === 'driving') {
+      if (tapped(0) && this.nearbyShop) this.callbacks.onShopInteract(this.nearbyShop);
+      if (tapped(1)) this.toggleCameraMode();
+      if (tapped(2)) this.callbacks.onMapToggle();
+      if (tapped(3)) this.toggleHeadlights();
+      if (tapped(4)) this.resetToRoad();
+    }
+    this.gamepadButtons = pressed;
+  }
+
+private readCombinedInput(): ControlInput {
+    const gamepad = this.getGamepadInput(); const kThrottle = this.keys.has('KeyW') || this.keys.has('ArrowUp') ? 1 : 0;
     const kBrake = this.keys.has('KeyS') || this.keys.has('ArrowDown') ? 1 : 0;
     let kSteer = 0;
     if (this.keys.has('KeyA') || this.keys.has('ArrowLeft')) kSteer -= 1;
     if (this.keys.has('KeyD') || this.keys.has('ArrowRight')) kSteer += 1;
 
     return {
-      throttle: Math.max(kThrottle, this.touchInput.throttle),
-      brake: Math.max(kBrake, this.touchInput.brake),
-      steer: Math.abs(this.touchInput.steer) > Math.abs(kSteer) ? this.touchInput.steer : kSteer,
+      throttle: Math.max(kThrottle, this.touchInput.throttle, gamepad.throttle),
+      brake: Math.max(kBrake, this.touchInput.brake, gamepad.brake),
+      steer: Math.abs(gamepad.steer) > Math.max(Math.abs(this.touchInput.steer), Math.abs(kSteer)) ? gamepad.steer : Math.abs(this.touchInput.steer) > Math.abs(kSteer) ? this.touchInput.steer : kSteer,
     };
   }
 
@@ -1017,7 +1045,8 @@ export class VantaEngine {
     const now = performance.now();
     const dt = Math.min(0.05, Math.max(0.001, (now - this.lastTime) / 1000));
     this.lastTime = now;
-    this.elapsedTime += dt;
+        this.pollGamepadActions();
+this.elapsedTime += dt;
 
     if (this.world) this.world.update(this.elapsedTime, _sunDir);
     if (this.npcs) this.npcs.update(dt, this.elapsedTime, this.pos.x, this.pos.z);
